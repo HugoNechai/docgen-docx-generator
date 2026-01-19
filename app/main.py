@@ -6,7 +6,38 @@ from typing import List
 
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 from docx import Document
+
+
+# ----------------------------
+# Google Analytics (GA4)
+# ----------------------------
+
+def inject_google_analytics():
+    """
+    Injects GA4 tracking script into the Streamlit app.
+    Measurement ID is taken from:
+    .streamlit/secrets.toml  -> GA_MEASUREMENT_ID = "G-XXXXXXX"
+    or Streamlit Cloud Secrets.
+    """
+    ga_id = st.secrets.get("GA_MEASUREMENT_ID", "").strip()
+    if not ga_id:
+        return
+
+    components.html(
+        f"""
+        <!-- Google tag (gtag.js) -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id={ga_id}"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){{dataLayer.push(arguments);}}
+          gtag('js', new Date());
+          gtag('config', '{ga_id}');
+        </script>
+        """,
+        height=0,
+    )
 
 
 # ----------------------------
@@ -144,6 +175,10 @@ def generate_docx_bytes(template_bytes: bytes, placeholder_to_value: dict[str, s
 # ----------------------------
 
 st.set_page_config(page_title="DocGen", layout="wide")
+
+# ✅ Inject GA right after page config
+inject_google_analytics()
+
 st.title("DocGen")
 st.caption("Generate clean editable .docx documents from CSV/XLSX using a Word template.")
 
@@ -311,7 +346,7 @@ with left:
         return out
 
     # ----------------------------
-    # Generate (ONLY BUTTONS CHANGED)
+    # Generate (buttons)
     # ----------------------------
     st.subheader("4) Generate")
 
